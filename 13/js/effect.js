@@ -1,40 +1,42 @@
 const DECIMAL_PLACES = 1;
 
-const effectToConfig = {
-  none: {
+const EFFECT_TO_CONFIG = {
+  NONE: {
+    style: 'none',
     min: 0,
     max: 100,
     step: 1,
+    unit: '',
   },
-  chrome: {
+  CHROME: {
     style: 'grayscale',
     min: 0,
     max: 1,
     step: 0.1,
     unit: '',
   },
-  sepia: {
+  SEPIA: {
     style: 'sepia',
     min: 0,
     max: 1,
     step: 0.1,
     unit: '',
   },
-  marvin: {
+  MARVIN: {
     style: 'invert',
     min: 0,
     max: 100,
     step: 1,
     unit: '%',
   },
-  phobos: {
+  PHOBOS: {
     style: 'blur',
     min: 0,
     max: 3,
     step: 0.1,
     unit: 'px',
   },
-  heat: {
+  HEAT: {
     style: 'brightness',
     min: 1,
     max: 3,
@@ -43,7 +45,7 @@ const effectToConfig = {
   },
 };
 
-const DEFAULT_EFFECT = effectToConfig.none;
+const DEFAULT_EFFECT = EFFECT_TO_CONFIG.NONE;
 
 const imageElement = document.querySelector('.img-upload__preview img');
 const effectsListElement = document.querySelector('.effects__list');
@@ -84,7 +86,7 @@ const updateSlider = () => {
 };
 
 const onEffectsListChange = (evt) => {
-  currentEffect = effectToConfig[evt.target.value];
+  currentEffect = EFFECT_TO_CONFIG[evt.target.value.toUpperCase()];
   updateSlider();
 };
 
