@@ -1,72 +1,69 @@
 import { isEscapeKey } from './util.js';
 
 const ALERT_SHOW_TIME = 5000;
-const MESSAGE_Z_INDEX = '100';
 
+const mainElement = document.querySelector('main');
+const footerElement = document.querySelector('.page-footer');
 const successTemplateElement = document.querySelector('#success').content.querySelector('.success');
 const errorTemplateElement = document.querySelector('#error').content.querySelector('.error');
 
-let activeMessageElement = null;
-let activeCloseButtonElement = null;
-
-const isMessageOpen = () => Boolean(activeMessageElement);
-
-const closeMessage = () => {
-  activeMessageElement.remove();
-  document.removeEventListener('keydown', onDocumentKeydown);
-  activeMessageElement.removeEventListener('click', onOverlayClick);
-  activeCloseButtonElement.removeEventListener('click', onCloseButtonClick);
-  activeMessageElement = null;
-  activeCloseButtonElement = null;
+const toggleBackgroundInert = (isInert) => {
+  mainElement.inert = isInert;
+  footerElement.inert = isInert;
 };
 
-function onDocumentKeydown(evt) {
-  if (isEscapeKey(evt)) {
-    evt.preventDefault();
+const showMessage = (templateElement, buttonSelector, onClose = null) => {
+  const messageElement = templateElement.cloneNode(true);
+  const closeButtonElement = messageElement.querySelector(buttonSelector);
+
+  const closeMessage = () => {
+    messageElement.remove();
+    toggleBackgroundInert(false);
+    document.removeEventListener('keydown', onDocumentKeydown);
+    messageElement.removeEventListener('click', onMessageClick);
+    closeButtonElement.removeEventListener('click', onCloseButtonClick);
+
+    if (onClose) {
+      onClose();
+    }
+  };
+
+  function onDocumentKeydown(evt) {
+    if (isEscapeKey(evt)) {
+      evt.preventDefault();
+      closeMessage();
+    }
+  }
+
+  function onMessageClick(evt) {
+    if (evt.target === messageElement) {
+      closeMessage();
+    }
+  }
+
+  function onCloseButtonClick() {
     closeMessage();
   }
-}
 
-function onOverlayClick(evt) {
-  if (evt.target === activeMessageElement) {
-    closeMessage();
-  }
-}
-
-function onCloseButtonClick() {
-  closeMessage();
-}
-
-const showMessage = (templateElement, buttonSelector) => {
-  activeMessageElement = templateElement.cloneNode(true);
-  activeMessageElement.style.zIndex = MESSAGE_Z_INDEX;
-  activeCloseButtonElement = activeMessageElement.querySelector(buttonSelector);
-
-  document.body.append(activeMessageElement);
+  toggleBackgroundInert(true);
+  document.body.append(messageElement);
+  closeButtonElement.focus();
   document.addEventListener('keydown', onDocumentKeydown);
-  activeMessageElement.addEventListener('click', onOverlayClick);
-  activeCloseButtonElement.addEventListener('click', onCloseButtonClick);
+  messageElement.addEventListener('click', onMessageClick);
+  closeButtonElement.addEventListener('click', onCloseButtonClick);
 };
 
 const showSuccessMessage = () => {
   showMessage(successTemplateElement, '.success__button');
 };
 
-const showErrorMessage = () => {
-  showMessage(errorTemplateElement, '.error__button');
+const showErrorMessage = (onClose = null) => {
+  showMessage(errorTemplateElement, '.error__button', onClose);
 };
 
 const showAlert = (message) => {
   const alertElement = document.createElement('div');
-  alertElement.style.zIndex = MESSAGE_Z_INDEX;
-  alertElement.style.position = 'fixed';
-  alertElement.style.left = '0';
-  alertElement.style.top = '0';
-  alertElement.style.right = '0';
-  alertElement.style.padding = '10px 3px';
-  alertElement.style.fontSize = '30px';
-  alertElement.style.textAlign = 'center';
-  alertElement.style.backgroundColor = 'red';
+  alertElement.classList.add('data-error');
   alertElement.textContent = message;
 
   document.body.append(alertElement);
@@ -76,4 +73,4 @@ const showAlert = (message) => {
   }, ALERT_SHOW_TIME);
 };
 
-export { isMessageOpen, showSuccessMessage, showErrorMessage, showAlert };
+export { showSuccessMessage, showErrorMessage, showAlert };

@@ -1,42 +1,42 @@
 const DECIMAL_PLACES = 1;
 
-const EFFECT_TO_CONFIG = {
-  NONE: {
+const effectToConfig = {
+  none: {
     style: 'none',
     min: 0,
     max: 100,
     step: 1,
     unit: '',
   },
-  CHROME: {
+  chrome: {
     style: 'grayscale',
     min: 0,
     max: 1,
     step: 0.1,
     unit: '',
   },
-  SEPIA: {
+  sepia: {
     style: 'sepia',
     min: 0,
     max: 1,
     step: 0.1,
     unit: '',
   },
-  MARVIN: {
+  marvin: {
     style: 'invert',
     min: 0,
     max: 100,
     step: 1,
     unit: '%',
   },
-  PHOBOS: {
+  phobos: {
     style: 'blur',
     min: 0,
     max: 3,
     step: 0.1,
     unit: 'px',
   },
-  HEAT: {
+  heat: {
     style: 'brightness',
     min: 1,
     max: 3,
@@ -45,84 +45,87 @@ const EFFECT_TO_CONFIG = {
   },
 };
 
-const DEFAULT_EFFECT = EFFECT_TO_CONFIG.NONE;
+const DEFAULT_EFFECT = effectToConfig.none;
 
-const imageElement = document.querySelector('.img-upload__preview img');
+const sliderFormat = {
+  to(value) {
+    return Number(value.toFixed(DECIMAL_PLACES));
+  },
+  from(value) {
+    return Number(value);
+  },
+};
+
 const effectsListElement = document.querySelector('.effects__list');
 const sliderContainerElement = document.querySelector('.img-upload__effect-level');
 const sliderElement = document.querySelector('.effect-level__slider');
 const effectLevelElement = document.querySelector('.effect-level__value');
 
-let currentEffect = DEFAULT_EFFECT;
+const getSliderOptions = ({ min, max, step }) => ({
+  range: {
+    min,
+    max,
+  },
+  start: max,
+  step,
+});
 
-const onSliderUpdate = () => {
-  if (currentEffect === DEFAULT_EFFECT) {
-    return;
-  }
+const createEffects = (imageElement) => {
+  let currentEffect = DEFAULT_EFFECT;
 
-  const sliderValue = sliderElement.noUiSlider.get();
-  imageElement.style.filter = `${currentEffect.style}(${sliderValue}${currentEffect.unit})`;
-  effectLevelElement.value = sliderValue;
-};
-
-const updateSlider = () => {
-  const isDefault = currentEffect === DEFAULT_EFFECT;
-  sliderContainerElement.classList.toggle('hidden', isDefault);
-
-  if (isDefault) {
+  const resetEffect = () => {
+    sliderContainerElement.classList.add('hidden');
     imageElement.style.filter = '';
     effectLevelElement.value = '';
-    return;
-  }
+  };
 
-  sliderElement.noUiSlider.updateOptions({
-    range: {
-      min: currentEffect.min,
-      max: currentEffect.max,
-    },
-    start: currentEffect.max,
-    step: currentEffect.step,
-  });
+  const onSliderUpdate = () => {
+    if (currentEffect === DEFAULT_EFFECT) {
+      return;
+    }
+
+    const sliderValue = sliderElement.noUiSlider.get();
+    imageElement.style.filter = `${currentEffect.style}(${sliderValue}${currentEffect.unit})`;
+    effectLevelElement.value = sliderValue;
+  };
+
+  const updateSlider = () => {
+    if (currentEffect === DEFAULT_EFFECT) {
+      resetEffect();
+      sliderElement.noUiSlider.updateOptions(getSliderOptions(DEFAULT_EFFECT));
+      return;
+    }
+
+    sliderContainerElement.classList.remove('hidden');
+    sliderElement.noUiSlider.updateOptions(getSliderOptions(currentEffect));
+  };
+
+  const onEffectsListChange = (evt) => {
+    currentEffect = effectToConfig[evt.target.value];
+    updateSlider();
+  };
+
+  const init = () => {
+    currentEffect = DEFAULT_EFFECT;
+    window.noUiSlider.create(sliderElement, {
+      ...getSliderOptions(DEFAULT_EFFECT),
+      connect: 'lower',
+      format: sliderFormat,
+    });
+
+    sliderElement.noUiSlider.on('update', onSliderUpdate);
+    resetEffect();
+    effectsListElement.addEventListener('change', onEffectsListChange);
+  };
+
+  const destroy = () => {
+    currentEffect = DEFAULT_EFFECT;
+    resetEffect();
+    sliderElement.noUiSlider.destroy();
+    effectsListElement.removeEventListener('change', onEffectsListChange);
+  };
+
+  return { init, destroy };
 };
 
-const onEffectsListChange = (evt) => {
-  currentEffect = EFFECT_TO_CONFIG[evt.target.value.toUpperCase()];
-  updateSlider();
-};
-
-const resetEffects = () => {
-  currentEffect = DEFAULT_EFFECT;
-  updateSlider();
-};
-
-const initEffects = () => {
-  window.noUiSlider.create(sliderElement, {
-    range: {
-      min: DEFAULT_EFFECT.min,
-      max: DEFAULT_EFFECT.max,
-    },
-    start: DEFAULT_EFFECT.max,
-    step: DEFAULT_EFFECT.step,
-    connect: 'lower',
-    format: {
-      to(value) {
-        return Number(value.toFixed(DECIMAL_PLACES));
-      },
-      from(value) {
-        return parseFloat(value);
-      },
-    },
-  });
-
-  sliderElement.noUiSlider.on('update', onSliderUpdate);
-  resetEffects();
-  effectsListElement.addEventListener('change', onEffectsListChange);
-};
-
-const destroyEffects = () => {
-  resetEffects();
-  sliderElement.noUiSlider.destroy();
-  effectsListElement.removeEventListener('change', onEffectsListChange);
-};
-
-export { initEffects, destroyEffects };
+export { createEffects };

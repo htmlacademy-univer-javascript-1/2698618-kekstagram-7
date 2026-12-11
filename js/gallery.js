@@ -12,6 +12,11 @@ const onContainerClick = (evt) => {
   }
 
   evt.preventDefault();
+
+  if (document.body.classList.contains('modal-open')) {
+    return;
+  }
+
   const pictureId = Number(thumbnailElement.dataset.pictureId);
   const picture = currentPictures.find(({ id }) => id === pictureId);
 

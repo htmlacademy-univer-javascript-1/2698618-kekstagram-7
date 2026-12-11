@@ -1,23 +1,19 @@
 import { isEscapeKey, toggleModal } from './util.js';
-import { initScale, destroyScale } from './scale.js';
-import { initEffects, destroyEffects } from './effect.js';
-import { isMessageOpen } from './message.js';
+import { createScale } from './scale.js';
+import { createEffects } from './effect.js';
+import { showSuccessMessage, showErrorMessage } from './message.js';
+import { sendData, isAbortError } from './api.js';
 
 const MAX_HASHTAG_COUNT = 5;
+const MAX_HASHTAG_LENGTH = 20;
 const MAX_COMMENT_LENGTH = 140;
-const HASHTAG_PATTERN = /^#[a-zа-яё0-9]{1,19}$/i;
+const HASHTAG_PATTERN = /^#[a-zа-яё0-9]+$/i;
 
 const ErrorText = {
   INVALID_COUNT: `Максимум ${MAX_HASHTAG_COUNT} хэш-тегов`,
   NOT_UNIQUE: 'Хэш-теги не должны повторяться',
   INVALID_PATTERN: 'Неправильный хэш-тег',
   INVALID_COMMENT_LENGTH: `Длина комментария не может составлять больше ${MAX_COMMENT_LENGTH} символов`,
-};
-
-const ValidatorPriority = {
-  PATTERN: 3,
-  COUNT: 2,
-  UNIQUE: 1,
 };
 
 const SubmitButtonText = {
@@ -27,34 +23,60 @@ const SubmitButtonText = {
 
 const formElement = document.querySelector('.img-upload__form');
 const overlayElement = formElement.querySelector('.img-upload__overlay');
+const uploadStartElement = formElement.querySelector('.img-upload__start');
 const cancelButtonElement = formElement.querySelector('.img-upload__cancel');
 const fileFieldElement = formElement.querySelector('.img-upload__input');
+const previewImageElement = formElement.querySelector('.img-upload__preview img');
 const hashtagFieldElement = formElement.querySelector('.text__hashtags');
 const commentFieldElement = formElement.querySelector('.text__description');
 const submitButtonElement = formElement.querySelector('.img-upload__submit');
+
+const scale = createScale(previewImageElement);
+const effects = createEffects(previewImageElement);
 
 const pristine = new window.Pristine(formElement, {
   classTo: 'img-upload__field-wrapper',
   errorTextParent: 'img-upload__field-wrapper',
   errorTextClass: 'img-upload__field-wrapper--error',
-});
+}, false);
 
-let submitCallback = null;
+let abortController = null;
+let hashtagError = '';
 
-const normalizeTags = (tagString) => tagString
-  .trim()
-  .toLowerCase()
-  .split(' ')
-  .filter(Boolean);
+const getHashtagError = (value) => {
+  const trimmedValue = value.trim();
+  if (!trimmedValue) {
+    return '';
+  }
 
-const hasValidTags = (value) => normalizeTags(value).every((tag) => HASHTAG_PATTERN.test(tag));
+  const tags = trimmedValue.toLowerCase().split(/ +/);
+  if (tags.length > MAX_HASHTAG_COUNT) {
+    return ErrorText.INVALID_COUNT;
+  }
 
-const hasValidCount = (value) => normalizeTags(value).length <= MAX_HASHTAG_COUNT;
+  const uniqueTags = new Set();
 
-const hasUniqueTags = (value) => {
-  const tags = normalizeTags(value);
-  return tags.length === new Set(tags).size;
+  for (const tag of tags) {
+    if (tag.length > MAX_HASHTAG_LENGTH || !HASHTAG_PATTERN.test(tag)) {
+      return ErrorText.INVALID_PATTERN;
+    }
+
+    if (uniqueTags.has(tag)) {
+      return ErrorText.NOT_UNIQUE;
+    }
+
+    uniqueTags.add(tag);
+  }
+
+  return '';
 };
+
+const validateHashtags = (value) => {
+  hashtagError = getHashtagError(value);
+  return !hashtagError;
+};
+
+const getHashtagErrorMessage = () => hashtagError;
 
 const isValidComment = (value) => value.length <= MAX_COMMENT_LENGTH;
 
@@ -69,46 +91,86 @@ const toggleSubmitButton = (isDisabled) => {
     : SubmitButtonText.IDLE;
 };
 
-const onFormSubmit = (evt) => {
+const onFieldInput = (evt) => {
+  pristine.validate(evt.target);
+};
+
+const onErrorMessageClose = () => {
+  document.addEventListener('keydown', onDocumentKeydown);
+  submitButtonElement.focus();
+};
+
+const hideModal = () => {
+  if (abortController) {
+    abortController.abort();
+    abortController = null;
+  }
+
+  hashtagError = '';
+  toggleSubmitButton(false);
+  formElement.reset();
+  pristine.reset();
+  scale.destroy();
+  effects.destroy();
+  uploadStartElement.inert = false;
+  toggleModal(overlayElement, false);
+  document.removeEventListener('keydown', onDocumentKeydown);
+  cancelButtonElement.removeEventListener('click', onCancelButtonClick);
+  formElement.removeEventListener('submit', onFormSubmit);
+  hashtagFieldElement.removeEventListener('input', onFieldInput);
+  commentFieldElement.removeEventListener('input', onFieldInput);
+};
+
+function onFormSubmit(evt) {
   evt.preventDefault();
 
   if (!pristine.validate()) {
     return;
   }
 
+  const controller = new AbortController();
+  abortController = controller;
   toggleSubmitButton(true);
-  submitCallback(new FormData(evt.target))
-    .finally(() => {
-      toggleSubmitButton(false);
-    });
-};
 
-const hideModal = () => {
-  if (overlayElement.classList.contains('hidden')) {
+  sendData(new FormData(evt.target), controller.signal)
+    .then(() => {
+      if (abortController !== controller) {
+        return;
+      }
+      abortController = null;
+      hideModal();
+      showSuccessMessage();
+    })
+    .catch((err) => {
+      if (isAbortError(err) || abortController !== controller) {
+        return;
+      }
+      abortController = null;
+      toggleSubmitButton(false);
+      document.removeEventListener('keydown', onDocumentKeydown);
+      showErrorMessage(onErrorMessageClose);
+    });
+}
+
+const showModal = () => {
+  if (!overlayElement.classList.contains('hidden')) {
     return;
   }
 
-  formElement.reset();
-  pristine.reset();
-  destroyScale();
-  destroyEffects();
-  toggleModal(overlayElement, false);
-  document.removeEventListener('keydown', onDocumentKeydown);
-  cancelButtonElement.removeEventListener('click', onCancelButtonClick);
-  formElement.removeEventListener('submit', onFormSubmit);
-};
-
-const showModal = () => {
+  uploadStartElement.inert = true;
   toggleModal(overlayElement, true);
-  initScale();
-  initEffects();
+  scale.init();
+  effects.init();
+  cancelButtonElement.focus();
   document.addEventListener('keydown', onDocumentKeydown);
   cancelButtonElement.addEventListener('click', onCancelButtonClick);
   formElement.addEventListener('submit', onFormSubmit);
+  hashtagFieldElement.addEventListener('input', onFieldInput);
+  commentFieldElement.addEventListener('input', onFieldInput);
 };
 
 function onDocumentKeydown(evt) {
-  if (isEscapeKey(evt) && !isTextFieldFocused() && !isMessageOpen()) {
+  if (isEscapeKey(evt) && !isTextFieldFocused()) {
     evt.preventDefault();
     hideModal();
   }
@@ -125,26 +187,8 @@ const onFileInputChange = () => {
 
 pristine.addValidator(
   hashtagFieldElement,
-  hasValidTags,
-  ErrorText.INVALID_PATTERN,
-  ValidatorPriority.PATTERN,
-  true
-);
-
-pristine.addValidator(
-  hashtagFieldElement,
-  hasValidCount,
-  ErrorText.INVALID_COUNT,
-  ValidatorPriority.COUNT,
-  true
-);
-
-pristine.addValidator(
-  hashtagFieldElement,
-  hasUniqueTags,
-  ErrorText.NOT_UNIQUE,
-  ValidatorPriority.UNIQUE,
-  true
+  validateHashtags,
+  getHashtagErrorMessage
 );
 
 pristine.addValidator(
@@ -153,9 +197,8 @@ pristine.addValidator(
   ErrorText.INVALID_COMMENT_LENGTH
 );
 
-const initUploadForm = (cb) => {
-  submitCallback = cb;
+const initUploadForm = () => {
   fileFieldElement.addEventListener('change', onFileInputChange);
 };
 
-export { initUploadForm, hideModal };
+export { initUploadForm };

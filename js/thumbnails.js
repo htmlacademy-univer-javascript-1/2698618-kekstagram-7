@@ -13,7 +13,15 @@ const createThumbnail = ({ id, url, description, likes, comments }) => {
   return pictureElement;
 };
 
+const clearThumbnails = (containerElement) => {
+  containerElement.querySelectorAll('.picture').forEach((pictureElement) => {
+    pictureElement.remove();
+  });
+};
+
 const renderThumbnails = (pictures, containerElement) => {
+  clearThumbnails(containerElement);
+
   const fragment = document.createDocumentFragment();
   pictures.forEach((picture) => {
     const thumbnailElement = createThumbnail(picture);

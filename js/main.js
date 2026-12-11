@@ -1,22 +1,15 @@
-import { getData, sendData } from './api.js';
+import { getData } from './api.js';
 import { renderGallery } from './gallery.js';
-import { initUploadForm, hideModal } from './form.js';
-import { showAlert, showSuccessMessage, showErrorMessage } from './message.js';
+import { initUploadForm } from './form.js';
+import { showAlert } from './message.js';
+import { initFilters } from './filters.js';
 
-const onFormSubmit = (data) => sendData(data)
-  .then(() => {
-    hideModal();
-    showSuccessMessage();
-  })
-  .catch(() => {
-    showErrorMessage();
-  });
-
-initUploadForm(onFormSubmit);
+initUploadForm();
 
 getData()
   .then((pictures) => {
     renderGallery(pictures);
+    initFilters(pictures, renderGallery);
   })
   .catch((err) => {
     showAlert(err.message);
