@@ -1,0 +1,40 @@
+const BASE_URL = 'https://29.javascript.htmlacademy.pro/kekstagram';
+const ABORT_ERROR_NAME = 'AbortError';
+
+const Route = {
+  GET_DATA: '/data',
+  SEND_DATA: '',
+};
+
+const Method = {
+  GET: 'GET',
+  POST: 'POST',
+};
+
+const ErrorText = {
+  GET_DATA: 'Не удалось загрузить данные. Попробуйте обновить страницу',
+  SEND_DATA: 'Не удалось отправить форму. Попробуйте ещё раз',
+};
+
+const isAbortError = (err) => err.name === ABORT_ERROR_NAME;
+
+const load = (route, errorText, method = Method.GET, body = null, signal = null) =>
+  fetch(`${BASE_URL}${route}`, { method, body, signal })
+    .then((response) => {
+      if (!response.ok) {
+        throw new Error();
+      }
+      return method === Method.GET ? response.json() : response;
+    })
+    .catch((err) => {
+      if (isAbortError(err)) {
+        throw err;
+      }
+      throw new Error(errorText);
+    });
+
+const getData = () => load(Route.GET_DATA, ErrorText.GET_DATA);
+
+const sendData = (body, signal = null) => load(Route.SEND_DATA, ErrorText.SEND_DATA, Method.POST, body, signal);
+
+export { getData, sendData, isAbortError };
