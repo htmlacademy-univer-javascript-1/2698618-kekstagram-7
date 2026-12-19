@@ -1,4 +1,5 @@
 import { debounce } from './util.js';
+import { filtersElement } from './dom.js';
 
 const RANDOM_PICTURES_COUNT = 10;
 const RERENDER_DELAY = 500;
@@ -10,7 +11,6 @@ const Filter = {
   DISCUSSED: 'filter-discussed',
 };
 
-const filtersElement = document.querySelector('.img-filters');
 const filtersFormElement = filtersElement.querySelector('.img-filters__form');
 
 const compareByCommentsCount = (pictureA, pictureB) =>

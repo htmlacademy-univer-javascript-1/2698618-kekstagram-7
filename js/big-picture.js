@@ -1,11 +1,9 @@
 import { isEscapeKey, toggleModal } from './util.js';
+import { filtersElement, picturesElement, footerElement } from './dom.js';
 
 const COMMENTS_PER_PORTION = 5;
 const COMMENT_TEMPLATE = '<img class="social__picture" src="" alt="" width="35" height="35"><p class="social__text"></p>';
 
-const filtersElement = document.querySelector('.img-filters');
-const picturesElement = document.querySelector('.pictures');
-const footerElement = document.querySelector('.page-footer');
 const bigPictureElement = document.querySelector('.big-picture');
 const closePictureButtonElement = bigPictureElement.querySelector('.big-picture__cancel');
 const bigPictureImgElement = bigPictureElement.querySelector('.big-picture__img img');

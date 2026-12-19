@@ -1,9 +1,9 @@
 import { isEscapeKey } from './util.js';
+import { footerElement } from './dom.js';
 
 const ALERT_SHOW_TIME = 5000;
 
 const mainElement = document.querySelector('main');
-const footerElement = document.querySelector('.page-footer');
 const successTemplateElement = document.querySelector('#success').content.querySelector('.success');
 const errorTemplateElement = document.querySelector('#error').content.querySelector('.error');
 

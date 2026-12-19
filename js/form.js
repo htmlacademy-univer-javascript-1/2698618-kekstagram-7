@@ -209,11 +209,17 @@ function onCancelButtonClick(evt) {
 }
 
 const onFileInputChange = () => {
+  if (document.body.classList.contains('modal-open')) {
+    fileFieldElement.value = '';
+    return;
+  }
+
   const [file] = fileFieldElement.files;
   if (!file) {
     return;
   }
 
+  document.body.classList.add('modal-open');
   uploadStartElement.inert = true;
   previewImageElement.src = URL.createObjectURL(file);
 
@@ -221,6 +227,7 @@ const onFileInputChange = () => {
     resetPreview();
     fileFieldElement.value = '';
     uploadStartElement.inert = false;
+    document.body.classList.remove('modal-open');
   });
 };
 

@@ -1,49 +1,69 @@
 const DECIMAL_PLACES = 1;
 
+const PERCENT_SLIDER_OPTIONS = {
+  range: {
+    min: 0,
+    max: 100,
+  },
+  start: 100,
+  step: 1,
+};
+
+const FRACTION_SLIDER_OPTIONS = {
+  range: {
+    min: 0,
+    max: 1,
+  },
+  start: 1,
+  step: 0.1,
+};
+
 const DEFAULT_EFFECT = {
   style: 'none',
-  min: 0,
-  max: 100,
-  step: 1,
   unit: '',
+  sliderOptions: PERCENT_SLIDER_OPTIONS,
 };
 
 const effectToConfig = {
   none: DEFAULT_EFFECT,
   chrome: {
     style: 'grayscale',
-    min: 0,
-    max: 1,
-    step: 0.1,
     unit: '',
+    sliderOptions: FRACTION_SLIDER_OPTIONS,
   },
   sepia: {
     style: 'sepia',
-    min: 0,
-    max: 1,
-    step: 0.1,
     unit: '',
+    sliderOptions: FRACTION_SLIDER_OPTIONS,
   },
   marvin: {
     style: 'invert',
-    min: 0,
-    max: 100,
-    step: 1,
     unit: '%',
+    sliderOptions: PERCENT_SLIDER_OPTIONS,
   },
   phobos: {
     style: 'blur',
-    min: 0,
-    max: 3,
-    step: 0.1,
     unit: 'px',
+    sliderOptions: {
+      range: {
+        min: 0,
+        max: 3,
+      },
+      start: 3,
+      step: 0.1,
+    },
   },
   heat: {
     style: 'brightness',
-    min: 1,
-    max: 3,
-    step: 0.1,
     unit: '',
+    sliderOptions: {
+      range: {
+        min: 1,
+        max: 3,
+      },
+      start: 3,
+      step: 0.1,
+    },
   },
 };
 
@@ -60,15 +80,6 @@ const effectsListElement = document.querySelector('.effects__list');
 const sliderContainerElement = document.querySelector('.img-upload__effect-level');
 const sliderElement = document.querySelector('.effect-level__slider');
 const effectLevelElement = document.querySelector('.effect-level__value');
-
-const getSliderOptions = ({ min, max, step }) => ({
-  range: {
-    min,
-    max,
-  },
-  start: max,
-  step,
-});
 
 const createEffects = (imageElement) => {
   let currentEffect = DEFAULT_EFFECT;
@@ -92,12 +103,11 @@ const createEffects = (imageElement) => {
   const updateSlider = () => {
     if (currentEffect === DEFAULT_EFFECT) {
       resetEffect();
-      sliderElement.noUiSlider.updateOptions(getSliderOptions(DEFAULT_EFFECT));
-      return;
+    } else {
+      sliderContainerElement.classList.remove('hidden');
     }
 
-    sliderContainerElement.classList.remove('hidden');
-    sliderElement.noUiSlider.updateOptions(getSliderOptions(currentEffect));
+    sliderElement.noUiSlider.updateOptions(currentEffect.sliderOptions);
   };
 
   const onEffectsListChange = (evt) => {
@@ -108,7 +118,7 @@ const createEffects = (imageElement) => {
   const init = () => {
     currentEffect = DEFAULT_EFFECT;
     window.noUiSlider.create(sliderElement, {
-      ...getSliderOptions(DEFAULT_EFFECT),
+      ...DEFAULT_EFFECT.sliderOptions,
       connect: 'lower',
       format: sliderFormat,
     });
